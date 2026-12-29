@@ -21,6 +21,25 @@ NUMERIC = ["time", "distance"]
 FEATURES = CATEGORICAL + NUMERIC
 
 
+def split_groups(df):
+    """Keep both trips and identical feature combinations within one split."""
+    trips, trip_values = pd.factorize(df["travelCode"])
+    features, _ = pd.factorize(pd.MultiIndex.from_frame(df[FEATURES]))
+    parent = list(range(len(trip_values) + int(features.max()) + 1))
+
+    def find(node):
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    for trip, feature in zip(trips, features):
+        a, b = find(int(trip)), find(len(trip_values) + int(feature))
+        if a != b:
+            parent[a] = b
+    return np.array([find(int(trip)) for trip in trips])
+
+
 def load_flights(path):
     """Read the original dataset and reject unusable training records."""
     df = pd.read_csv(path)
@@ -59,11 +78,11 @@ def train(data, output):
     import mlflow.sklearn
 
     df = load_flights(data)
-    x, y, groups = df[FEATURES], df["price"], df["travelCode"]
+    x, y, groups = df[FEATURES], df["price"], split_groups(df)
     outer = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
     dev, test = next(outer.split(x, y, groups))
     inner = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
-    a, b = next(inner.split(x.iloc[dev], y.iloc[dev], groups.iloc[dev]))
+    a, b = next(inner.split(x.iloc[dev], y.iloc[dev], groups[dev]))
     training, validation = dev[a], dev[b]
     candidates = {"ridge": Ridge(alpha=10, solver="lsqr"),
                   "forest": RandomForestRegressor(n_estimators=80, min_samples_leaf=2,
@@ -73,7 +92,7 @@ def train(data, output):
     mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", Path("mlruns").resolve().as_uri()))
     mlflow.set_experiment("voyage-flight-price")
     with mlflow.start_run() as run:
-        mlflow.log_params({"seed": 42, "split": "grouped_by_travelCode",
+        mlflow.log_params({"seed": 42, "split": "grouped_by_trip_and_features",
                            "rows": len(df), "train_rows": len(training),
                            "validation_rows": len(validation), "test_rows": len(test)})
         scores = {}
@@ -121,3 +140,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

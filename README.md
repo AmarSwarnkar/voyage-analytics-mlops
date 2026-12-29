@@ -6,7 +6,7 @@ This project turns the original travel analysis notebook into a reproducible fli
 
 Flight CSV → validation → grouped train/validation/test split → preprocessing and model comparison → MLflow tracking and saved pipeline → Flask API → Streamlit. Airflow orchestrates the stages, Jenkins runs tests and builds the image, and Kubernetes hosts the API.
 
-The notebook also explores hotels, users and recommendations. The deployed endpoint focuses on flight price estimation. The target is `price`. Features are origin, destination, flight type, agency, time and distance. Travel codes keep records from the same trip in one split. The selected model minimizes validation RMSE. The test set is reserved for final evaluation.
+The notebook also explores hotels, users and recommendations. The deployed endpoint focuses on flight price estimation. The target is `price`. Features are origin, destination, flight type, agency, time and distance. Connected groups keep both trips and identical feature combinations within one split. The selected model minimizes validation RMSE. The test set is reserved for final evaluation.
 
 ## Run locally
 
@@ -69,3 +69,4 @@ POST JSON to `/predict` with `from`, `to`, `flightType`, `agency`, `time` and `d
 ## Evidence and presentation
 
 See [the final report](docs/REPORT.md) for the evaluation procedure and evidence checklist. Capture your own screenshots after running the stages and add their links to the report or the requested Google Doc. The generated metrics file contains the actual evaluation results for your run.
+

@@ -6,7 +6,7 @@ Estimate a flight booking's price from route, flight type, agency, duration and 
 
 ## Method
 
-The training command validates required columns, removes exact duplicates and excludes records without a usable target. It groups records by travel code when splitting, keeping trips separate across development and test sets. A second grouped split selects between Ridge and Random Forest using validation RMSE. The selected pipeline is refit on development data and evaluated on the held-out test set. Numeric values are imputed and scaled. Categorical values are imputed and one-hot encoded with unknown-category handling.
+The training command validates required columns, removes exact duplicates and excludes records without a usable target. Connected groups keep both trips and identical feature combinations separate across development and test sets. A second grouped split selects between Ridge and Random Forest using validation RMSE. The selected pipeline is refit on development data and evaluated on the held-out test set. Numeric values are imputed and scaled. Categorical values are imputed and one-hot encoded with unknown-category handling.
 
 ## Results
 
@@ -34,3 +34,4 @@ Record the run date and environment alongside each screenshot. Include the repos
 ## Limitations
 
 The evaluation is grouped by trip, and does not measure performance on future dates. Prices may change over time. The Kubernetes example trains per pod and uses ephemeral storage. Before production use, evaluate a chronological split, use shared model storage and establish monitoring.
+
