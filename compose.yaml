@@ -1,0 +1,38 @@
+services:
+  train:
+    build: .
+    command: ["sh", "-c", "python -m voyage.model validate && python -m voyage.model train && python -m voyage.model verify"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5001
+    volumes:
+      - artifacts:/opt/voyage/artifacts
+    depends_on:
+      mlflow:
+        condition: service_healthy
+  mlflow:
+    build: .
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5001", "--backend-store-uri", "sqlite:////tracking/mlflow.db", "--serve-artifacts", "--artifacts-destination", "/tracking/artifacts"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    ports: ["5001:5001"]
+    volumes: ["tracking:/tracking"]
+  api:
+    build: .
+    ports: ["5000:5000"]
+    volumes: ["artifacts:/opt/voyage/artifacts:ro"]
+    depends_on:
+      train:
+        condition: service_completed_successfully
+  ui:
+    build: .
+    command: ["streamlit", "run", "src/voyage/ui.py", "--server.address=0.0.0.0"]
+    environment:
+      VOYAGE_API_URL: http://api:5000
+    ports: ["8501:8501"]
+    depends_on: [api]
+volumes:
+  artifacts:
+  tracking:

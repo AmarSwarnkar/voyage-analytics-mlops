@@ -1,0 +1,16 @@
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    command: standalone
+    environment:
+      PYTHONPATH: /opt/voyage/src
+      MLFLOW_TRACKING_URI: http://mlflow:5001
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/voyage/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    ports: ["8080:8080"]
+    volumes:
+      - artifacts:/opt/voyage/artifacts
+      - ./dags:/opt/voyage/dags:ro
+    depends_on: [mlflow]

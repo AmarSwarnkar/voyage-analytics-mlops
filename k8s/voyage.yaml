@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voyage-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: voyage-api
+  template:
+    metadata:
+      labels:
+        app: voyage-api
+    spec:
+      initContainers:
+        - name: train
+          image: voyage-mlops:local
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "python -m voyage.model train && python -m voyage.model verify"]
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: file:///opt/voyage/artifacts/mlruns
+          volumeMounts:
+            - name: model
+              mountPath: /opt/voyage/artifacts
+      containers:
+        - name: api
+          image: voyage-mlops:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+          volumeMounts:
+            - name: model
+              mountPath: /opt/voyage/artifacts
+      volumes:
+        - name: model
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: voyage-api
+spec:
+  selector:
+    app: voyage-api
+  ports:
+    - port: 5000
+      targetPort: 5000
